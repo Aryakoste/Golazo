@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GOLAZO — give any moment the World Cup treatment</title>
+<meta name="description" content="An AI hype commentator. Describe any moment in your life and hear it called like the World Cup final — in the style and language you choose." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wght@0,400;0,500;0,700;1,400&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --chalk:#F7F5EE;
+    --ink:#12140F;
+    --pitch:#157A43;
+    --pitch-deep:#0D5A31;
+    --ticker:#FFD400;
+    --card-red:#D5281B;
+    --line:#D9D5C8;
+    --display:'Anton',Impact,sans-serif;
+    --body:'Archivo',system-ui,sans-serif;
+    --mono:'Martian Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--chalk);
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:16px;line-height:1.55;
+    min-height:100vh;
+  }
+  ::selection{background:var(--ticker)}
+  button{font-family:inherit;cursor:pointer}
+  :focus-visible{outline:3px solid var(--pitch);outline-offset:2px}
+
+  /* ---------- ticker (signature, top of page) ---------- */
+  .ticker{
+    background:var(--ticker);color:var(--ink);
+    overflow:hidden;white-space:nowrap;
+    font-family:var(--mono);font-size:12.5px;font-weight:600;
+    padding:7px 0;border-bottom:3px solid var(--ink);
+  }
+  .ticker-inner{display:inline-block;animation:tick 28s linear infinite;padding-left:100%}
+  @keyframes tick{to{transform:translateX(-100%)}}
+  @media (prefers-reduced-motion:reduce){
+    .ticker-inner{animation:none;padding-left:12px}
+  }
+
+  .wrap{max-width:880px;margin:0 auto;padding:0 20px 90px}
+
+  header{display:flex;align-items:center;justify-content:space-between;padding:26px 0 4px}
+  .badge{
+    display:flex;align-items:center;gap:10px;
+    font-family:var(--display);font-size:26px;letter-spacing:1px;
+  }
+  .badge .dot{width:14px;height:14px;border-radius:50%;background:var(--card-red)}
+  .lang-note{font-family:var(--mono);font-size:11px;color:#6E6A5C}
+
+  /* ---------- hero ---------- */
+  .hero{padding:34px 0 10px}
+  .hero h1{
+    font-family:var(--display);
+    font-size:clamp(44px,9vw,88px);
+    line-height:.95;letter-spacing:.5px;
+    text-transform:uppercase;
+    transform:skewX(-6deg);
+  }
+  .hero h1 .green{color:var(--pitch)}
+  .hero p{max-width:560px;margin-top:16px;font-size:17px;color:#3A3D33}
+
+  /* ---------- booth (form) ---------- */
+  .booth{
+    margin-top:30px;background:#fff;border:3px solid var(--ink);
+    box-shadow:8px 8px 0 var(--pitch);
+    padding:26px;
+  }
+  .booth label{display:block;font-family:var(--mono);font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:7px;color:var(--pitch-deep)}
+  .booth textarea{
+    width:100%;border:2px solid var(--ink);background:var(--chalk);
+    font-family:var(--body);font-size:17px;padding:14px;min-height:96px;resize:vertical;
+  }
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{
+    border:2px solid var(--ink);background:#fff;font-size:13px;font-weight:500;
+    padding:5px 12px;border-radius:99px;transition:background .12s;
+  }
+  .chip:hover{background:var(--ticker)}
+
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}
+  @media (max-width:620px){.controls{grid-template-columns:1fr}}
+  .styles{display:flex;flex-direction:column;gap:8px}
+  .style-opt{
+    display:flex;gap:10px;align-items:flex-start;
+    border:2px solid var(--line);padding:10px 12px;background:#fff;
+    cursor:pointer;transition:border-color .12s;
+  }
+  .style-opt input{margin-top:4px;accent-color:var(--pitch)}
+  .style-opt.sel{border-color:var(--ink);background:var(--chalk)}
+  .style-opt b{display:block;font-size:15px}
+  .style-opt span{font-size:13px;color:#6E6A5C}
+
+  .right-controls{display:flex;flex-direction:column;gap:20px}
+  select{
+    width:100%;border:2px solid var(--ink);background:#fff;
+    font-family:var(--body);font-size:15px;padding:10px 12px;
+  }
+  .slider-row{display:flex;align-items:center;gap:12px}
+  input[type=range]{flex:1;accent-color:var(--card-red)}
+  .intensity-val{
+    font-family:var(--display);font-size:30px;min-width:52px;text-align:center;
+    color:var(--card-red);
+  }
+
+  .go{
+    margin-top:24px;width:100%;
+    background:var(--pitch);color:#fff;border:3px solid var(--ink);
+    font-family:var(--display);font-size:26px;letter-spacing:2px;
+    padding:14px;text-transform:uppercase;
+    transition:transform .1s, box-shadow .1s;
+    box-shadow:5px 5px 0 var(--ink);
+  }
+  .go:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink)}
+  .go:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+  .go:disabled{opacity:.6;cursor:wait;transform:none}
+
+  /* ---------- broadcast output ---------- */
+  .broadcast{margin-top:34px;display:none}
+  .broadcast.on{display:block}
+  .bc-bar{
+    display:flex;align-items:center;justify-content:space-between;
+    background:var(--ink);color:var(--chalk);
+    font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;
+    padding:8px 14px;text-transform:uppercase;
+  }
+  .rec{display:flex;align-items:center;gap:8px}
+  .rec i{width:10px;height:10px;border-radius:50%;background:var(--card-red);animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:.15}}
+  @media (prefers-reduced-motion:reduce){.rec i{animation:none}}
+  .bc-body{
+    background:#fff;border:3px solid var(--ink);border-top:none;
+    padding:28px;
+  }
+  .commentary{
+    font-family:var(--body);font-style:italic;font-size:clamp(19px,3vw,24px);
+    line-height:1.5;font-weight:500;min-height:60px;white-space:pre-wrap;
+  }
+  .bc-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+  .btn2{
+    border:2px solid var(--ink);background:#fff;font-weight:700;font-size:14px;
+    padding:9px 16px;transition:background .12s;
+  }
+  .btn2:hover{background:var(--ticker)}
+  .btn2.primary{background:var(--ink);color:var(--chalk)}
+  .btn2.primary:hover{background:var(--pitch-deep)}
+  .btn2:disabled{opacity:.55;cursor:wait}
+
+  /* ---------- history ---------- */
+  .history{margin-top:44px}
+  .history h2{font-family:var(--display);font-size:24px;letter-spacing:1px;text-transform:uppercase;margin-bottom:14px}
+  .h-item{
+    border-left:5px solid var(--pitch);background:#fff;border:2px solid var(--line);border-left:5px solid var(--pitch);
+    padding:14px 16px;margin-bottom:10px;font-size:15px;
+  }
+  .h-item .meta{font-family:var(--mono);font-size:11px;color:#6E6A5C;margin-top:6px}
+
+  footer{margin-top:60px;font-size:13px;color:#6E6A5C;text-align:center}
+
+  /* ---------- settings dialog ---------- */
+  dialog{
+    border:3px solid var(--ink);background:#fff;padding:26px;
+    max-width:440px;width:calc(100% - 40px);
+  }
+  dialog::backdrop{background:rgba(18,20,15,.55)}
+  dialog h3{font-family:var(--display);font-size:22px;letter-spacing:1px;margin-bottom:14px;text-transform:uppercase}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-family:var(--mono);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;color:var(--pitch-deep)}
+  .field input{width:100%;border:2px solid var(--ink);padding:10px 12px;font-size:15px;background:var(--chalk)}
+  .hint{font-size:12.5px;color:#6E6A5C;margin-top:5px}
+  .hint a{color:var(--pitch-deep)}
+  .dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+
+  .toast{
+    position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:var(--chalk);padding:11px 20px;
+    font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;
+  }
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-inner">
+    ⚽ EVERY MOMENT DESERVES A COMMENTATOR &nbsp;·&nbsp; YOUR KID'S FIRST GOAL &nbsp;·&nbsp; THE FRIDAY DEPLOY &nbsp;·&nbsp; THE SOURDOUGH THAT FINALLY ROSE &nbsp;·&nbsp; THE THESIS SUBMITTED AT 23:59 &nbsp;·&nbsp; THE PARALLEL PARK ON THE FIRST TRY &nbsp;·&nbsp; GIVE IT THE WORLD CUP TREATMENT &nbsp;·&nbsp;
+    ⚽ EVERY MOMENT DESERVES A COMMENTATOR &nbsp;·&nbsp; YOUR KID'S FIRST GOAL &nbsp;·&nbsp; THE FRIDAY DEPLOY &nbsp;·&nbsp; THE SOURDOUGH THAT FINALLY ROSE &nbsp;·&nbsp;
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <div class="badge"><span class="dot" aria-hidden="true"></span> GOLAZO</div>
+    <button class="btn2" id="settingsBtn">AI settings</button>
+  </header>
+
+  <section class="hero">
+    <h1>Give any moment<br/>the <span class="green">World Cup</span><br/>treatment.</h1>
+    <p>Great moments happen every day with nobody in the commentary booth. Describe yours — Golazo calls it like the final, in the voice and language of your choosing, at full volume.</p>
+  </section>
+
+  <section class="booth" aria-label="The commentary booth">
+    <label for="moment">The moment</label>
+    <textarea id="moment" maxlength="400" placeholder="e.g. My daughter, age 6, scored her first ever goal today. It bounced in off her knee and she didn't even know until everyone cheered."></textarea>
+    <div class="chips" id="chips">
+      <button class="chip">My kid's first goal</button>
+      <button class="chip">Deployed to prod on a Friday</button>
+      <button class="chip">Finished my thesis at 23:59</button>
+      <button class="chip">My sourdough finally rose</button>
+      <button class="chip">Grandpa beat me at chess again</button>
+    </div>
+
+    <div class="controls">
+      <div>
+        <label>Commentary style</label>
+        <div class="styles" id="styles">
+          <label class="style-opt sel"><input type="radio" name="style" value="british" checked />
+            <span><b>The Legend</b><span> Measured British gravitas that erupts at the decisive moment.</span></span></label>
+          <label class="style-opt"><input type="radio" name="style" value="latin" />
+            <span><b>La Radio</b><span> Latin American radio fire. The GOOOOOL is mandatory.</span></span></label>
+          <label class="style-opt"><input type="radio" name="style" value="poet" />
+            <span><b>The Poet</b><span> Radio-era lyricism. Treats the moment like history being written.</span></span></label>
+        </div>
+      </div>
+      <div class="right-controls">
+        <div>
+          <label for="lang">Language</label>
+          <select id="lang">
+            <option>English</option><option>Spanish</option><option>Portuguese</option>
+            <option>French</option><option>Arabic</option><option>Hindi</option>
+            <option>Japanese</option><option>German</option><option>Italian</option>
+          </select>
+        </div>
+        <div>
+          <label for="intensity">Intensity</label>
+          <div class="slider-row">
+            <input type="range" id="intensity" min="1" max="10" value="8" />
+            <span class="intensity-val" id="intensityVal">8</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="go" id="goBtn">⚽ To the booth!</button>
+  </section>
+
+  <section class="broadcast" id="broadcast" aria-live="polite">
+    <div class="bc-bar">
+      <span class="rec"><i></i> LIVE · GOLAZO 1</span>
+      <span id="bcMeta"></span>
+    </div>
+    <div class="bc-body">
+      <p class="commentary" id="commentary"></p>
+      <div class="bc-actions">
+        <button class="btn2 primary" id="playBtn" disabled>▶ Hear it</button>
+        <button class="btn2" id="copyBtn" disabled>Copy</button>
+        <button class="btn2" id="againBtn" disabled>Run it back</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="history" id="historySec" hidden>
+    <h2>Match highlights</h2>
+    <div id="historyList"></div>
+  </section>
+
+  <footer>
+    Commentary by Gemini · Voice by ElevenLabs (or your browser's) · Your keys and highlights never leave this browser.<br/>
+    Built for the DEV Passion Challenge, during a World Cup summer.
+  </footer>
+</div>
+
+<dialog id="settingsDialog">
+  <h3>AI settings</h3>
+  <div class="field">
+    <label for="gKey">Google AI (Gemini) API key</label>
+    <input id="gKey" type="password" placeholder="AIza..." autocomplete="off" />
+    <p class="hint">Writes the commentary. Free at <a href="https://ai.google.dev" target="_blank" rel="noopener">ai.google.dev</a>.</p>
+  </div>
+  <div class="field">
+    <label for="eKey">ElevenLabs API key (optional)</label>
+    <input id="eKey" type="password" placeholder="sk_..." autocomplete="off" />
+    <p class="hint">A real broadcast voice. Without it, Golazo uses your browser's built-in voice.</p>
+  </div>
+  <div class="dialog-actions">
+    <button class="btn2" id="closeSettings">Close</button>
+    <button class="btn2 primary" id="saveSettings">Save</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* =====================================================
+   GOLAZO — an AI hype commentator.
+   Single file, no build step, no backend.
+   ===================================================== */
+
+/* storage adapter: localStorage with in-memory fallback */
+const store = (() => {
+  let mem = {}, ok = false;
+  try { localStorage.setItem('__g','1'); localStorage.removeItem('__g'); ok = true; } catch(e){}
+  return {
+    get:k=>{ try{ return ok?localStorage.getItem(k):(mem[k]??null); }catch(e){ return mem[k]??null; } },
+    set:(k,v)=>{ try{ ok?localStorage.setItem(k,v):(mem[k]=v); }catch(e){ mem[k]=v; } }
+  };
+})();
+
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let toastTimer;
+function toast(msg){
+  $('toast').textContent = msg;
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>$('toast').classList.remove('show'), 2600);
+}
+
+/* ---------- controls ---------- */
+$('intensity').addEventListener('input', e => $('intensityVal').textContent = e.target.value);
+
+document.querySelectorAll('.style-opt').forEach(opt => {
+  opt.addEventListener('click', () => {
+    document.querySelectorAll('.style-opt').forEach(o=>o.classList.remove('sel'));
+    opt.classList.add('sel');
+    opt.querySelector('input').checked = true;
+  });
+});
+
+$('chips').addEventListener('click', e => {
+  if (e.target.classList.contains('chip')) {
+    $('moment').value = e.target.textContent;
+    $('moment').focus();
+  }
+});
+
+/* ---------- settings ---------- */
+$('settingsBtn').addEventListener('click', () => {
+  $('gKey').value = store.get('golazo.gemini') || '';
+  $('eKey').value = store.get('golazo.eleven') || '';
+  $('settingsDialog').showModal();
+});
+$('closeSettings').addEventListener('click', () => $('settingsDialog').close());
+$('saveSettings').addEventListener('click', () => {
+  store.set('golazo.gemini', $('gKey').value.trim());
+  store.set('golazo.eleven', $('eKey').value.trim());
+  $('settingsDialog').close();
+  toast('Settings saved');
+});
+
+/* ---------- commentary generation (Google AI) ---------- */
+const STYLE_BRIEFS = {
+  british: 'a legendary British TV commentator: composed, warm, precise — building tension in short sentences, then erupting with pure joy at the decisive beat. Dry wit allowed.',
+  latin:   'a Latin American radio commentator at full throttle: breathless, rhythmic, escalating, spiritual about the game — and the climactic word MUST be an extended GOOOOOL-style cry adapted to the moment.',
+  poet:    'a golden-age radio poet: lyrical, grand, unhurried — treating this small moment as if history itself paused to watch. Metaphor-rich but never mocking.'
+};
+
+let lastText = '', lastAudioURL = null;
+
+async function generate(){
+  const moment = $('moment').value.trim();
+  if (!moment){ toast('Describe the moment first'); $('moment').focus(); return; }
+  const key = store.get('golazo.gemini');
+  if (!key){ $('settingsDialog').showModal(); toast('Add your free Gemini key to enter the booth'); return; }
+
+  const style = document.querySelector('input[name=style]:checked').value;
+  const lang = $('lang').value;
+  const intensity = $('intensity').value;
+
+  const prompt =
+`You are ${STYLE_BRIEFS[style]}
+Commentate the following real-life moment as if it were the winning goal of a World Cup final. The person who lived it should feel like a champion.
+
+The moment: "${moment}"
+
+Rules:
+- Write in ${lang}.
+- Intensity ${intensity}/10 (1 = warm and understated, 10 = losing your voice).
+- 60 to 110 words. Spoken commentary only — no stage directions, no markdown, no quotation marks.
+- Celebrate the person genuinely. Never mock the smallness of the moment; its smallness is what makes it great.
+- End on the emotional peak.`;
+
+  $('goBtn').disabled = true; $('goBtn').textContent = '📡 Going live…';
+  $('broadcast').classList.add('on');
+  $('commentary').textContent = '';
+  $('bcMeta').textContent = `${style.toUpperCase()} · ${lang.toUpperCase()} · INT ${intensity}`;
+  ['playBtn','copyBtn','againBtn'].forEach(id => $(id).disabled = true);
+  if (lastAudioURL){ URL.revokeObjectURL(lastAudioURL); lastAudioURL = null; }
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`,
+      { method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ contents:[{ parts:[{ text: prompt }] }] }) }
+    );
+    if (!res.ok) throw new Error('API ' + res.status);
+    const data = await res.json();
+    const text = (data?.candidates?.[0]?.content?.parts?.map(x=>x.text).join('') || '').trim();
+    if (!text) throw new Error('Empty response');
+    lastText = text;
+    await typewriter(text);
+    ['playBtn','copyBtn','againBtn'].forEach(id => $(id).disabled = false);
+    saveHighlight({ moment, text, style, lang, ts: Date.now() });
+    $('broadcast').scrollIntoView({ behavior:'smooth', block:'nearest' });
+  } catch (err) {
+    console.error(err);
+    $('commentary').textContent = 'Signal lost — the booth couldn\'t reach Gemini. Check your API key and connection, then run it back.';
+    $('againBtn').disabled = false;
+  } finally {
+    $('goBtn').disabled = false; $('goBtn').textContent = '⚽ To the booth!';
+  }
+}
+
+/* stream the text in like a live feed */
+function typewriter(text){
+  return new Promise(resolve => {
+    const el = $('commentary');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced){ el.textContent = text; resolve(); return; }
+    const words = text.split(/(\s+)/);
+    let i = 0;
+    (function step(){
+      if (i >= words.length){ resolve(); return; }
+      el.textContent += words[i++];
+      setTimeout(step, words[i-1].trim() ? 42 : 0);
+    })();
+  });
+}
+
+$('goBtn').addEventListener('click', generate);
+$('againBtn').addEventListener('click', generate);
+
+$('copyBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(lastText); toast('Commentary copied'); }
+  catch(e){ toast('Couldn\'t copy on this device'); }
+});
+
+/* ---------- voice (ElevenLabs, browser fallback) ---------- */
+$('playBtn').addEventListener('click', async () => {
+  if (!lastText) return;
+  const key = store.get('golazo.eleven');
+  const btn = $('playBtn');
+
+  if (lastAudioURL){ new Audio(lastAudioURL).play(); return; }
+
+  if (key){
+    btn.disabled = true; btn.textContent = '⏳ Warming up the mic…';
+    try {
+      const res = await fetch('https://api.elevenlabs.io/v1/text-to-speech/JBFqnCBsd6RMkjVDRZzb', {
+        method:'POST',
+        headers:{ 'xi-api-key': key, 'Content-Type':'application/json' },
+        body: JSON.stringify({
+          text: lastText,
+          model_id: 'eleven_multilingual_v2',
+          voice_settings: { stability: 0.35, similarity_boost: 0.8, style: 0.7 }
+        })
+      });
+      if (!res.ok) throw new Error('API ' + res.status);
+      const blob = await res.blob();
+      lastAudioURL = URL.createObjectURL(blob);
+      new Audio(lastAudioURL).play();
+    } catch (err) {
+      console.error(err);
+      toast('ElevenLabs unavailable — using browser voice');
+      speakLocal(lastText);
+    } finally {
+      btn.disabled = false; btn.textContent = '▶ Hear it';
+    }
+  } else {
+    speakLocal(lastText);
+  }
+});
+
+function speakLocal(text){
+  if (!('speechSynthesis' in window)){ toast('No voice available on this device'); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 1.04; u.pitch = 1.05;
+  speechSynthesis.speak(u);
+}
+
+/* ---------- highlights (history) ---------- */
+function loadHighlights(){ return JSON.parse(store.get('golazo.highlights') || '[]'); }
+function saveHighlight(h){
+  const list = loadHighlights();
+  list.unshift(h);
+  store.set('golazo.highlights', JSON.stringify(list.slice(0, 8)));
+  renderHighlights();
+}
+function renderHighlights(){
+  const list = loadHighlights();
+  $('historySec').hidden = list.length === 0;
+  $('historyList').innerHTML = list.map(h =>
+    `<div class="h-item">
+      <em>${esc(h.text.length > 180 ? h.text.slice(0,180) + '…' : h.text)}</em>
+      <div class="meta">${esc(h.moment.slice(0,70))}${h.moment.length>70?'…':''} · ${h.style.toUpperCase()} · ${h.lang.toUpperCase()}</div>
+    </div>`
+  ).join('');
+}
+renderHighlights();
+</script>
+</body>
+</html>
